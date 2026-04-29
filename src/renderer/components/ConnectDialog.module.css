@@ -1,0 +1,143 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.dialog {
+  background: var(--bg-surface);
+  border: 1px solid var(--bg-overlay);
+  border-radius: 8px;
+  width: 420px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--bg-overlay);
+  font-weight: 600;
+}
+
+.header button {
+  font-size: 20px;
+  color: var(--fg-muted);
+  line-height: 1;
+}
+
+.header button:hover {
+  color: var(--red);
+}
+
+.body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.typeTabs,
+.authToggle {
+  display: flex;
+  border: 1px solid var(--bg-overlay);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.typeTabs button,
+.authToggle button {
+  flex: 1;
+  padding: 6px 0;
+  color: var(--fg-muted);
+  font-size: 12px;
+  border-right: 1px solid var(--bg-overlay);
+}
+
+.typeTabs button:last-child,
+.authToggle button:last-child {
+  border-right: none;
+}
+
+.typeActive {
+  background: var(--accent) !important;
+  color: var(--bg) !important;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+label input,
+label textarea {
+  width: 100%;
+}
+
+.keyArea {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg-overlay);
+  border: 1px solid var(--fg-muted);
+  border-radius: 4px;
+  padding: 6px 8px;
+  outline: none;
+  resize: vertical;
+  min-height: 80px;
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.keyArea:focus {
+  border-color: var(--accent);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.actions button {
+  padding: 7px 18px;
+  border-radius: 5px;
+  font-size: 13px;
+  color: var(--fg-muted);
+  border: 1px solid var(--bg-overlay);
+}
+
+.actions button:hover {
+  background: var(--bg-overlay);
+  color: var(--fg);
+}
+
+.connectBtn {
+  background: var(--accent) !important;
+  color: var(--bg) !important;
+  border-color: var(--accent) !important;
+  font-weight: 600;
+}
+
+.connectBtn:hover {
+  background: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
+}
+
+.localNote {
+  font-size: 12px;
+  color: var(--fg-muted);
+  padding: 8px;
+  background: var(--bg-overlay);
+  border-radius: 4px;
+  line-height: 1.5;
+}
