@@ -24,19 +24,17 @@ export class SshManager extends EventEmitter {
       }
 
       this.client.on('ready', () => {
-        this.client.shell({ term: 'xterm-256color' }, (err, stream) => {
+        // exec + pty: 쉘 기동 전에 PROMPT_COMMAND 환경변수 설정 → 에코 없음
+        const initCmd =
+          'export PROMPT_COMMAND=\'printf "\\033]7;file://$(hostname -f 2>/dev/null || hostname)${PWD}\\007"\';' +
+          'printf "\\033]7;file://$(hostname -f 2>/dev/null || hostname)${PWD}\\007";' +
+          'exec ${SHELL:-bash} -i'
+        this.client.exec(initCmd, { pty: { term: 'xterm-256color' } }, (err, stream) => {
           if (err) return reject(err)
           this.stream = stream
           stream.on('data', (data: Buffer) => this.emit('data', data))
           stream.stderr.on('data', (data: Buffer) => this.emit('data', data))
           stream.on('close', () => this.emit('close'))
-          // 셸 준비 후 OSC 7 CWD 리포팅 설정 (bash/zsh 공통)
-          setTimeout(() => {
-            stream.write(
-              'export PROMPT_COMMAND=\'printf "\\033]7;file://$(hostname -f 2>/dev/null || hostname)${PWD}\\007"\';' +
-              'printf "\\033]7;file://$(hostname -f 2>/dev/null || hostname)${PWD}\\007"\r'
-            )
-          }, 800)
           resolve()
         })
       })

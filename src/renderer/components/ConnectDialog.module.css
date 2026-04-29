@@ -12,7 +12,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--bg-overlay);
   border-radius: 8px;
-  width: 420px;
+  width: 620px;
   overflow: hidden;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
@@ -36,11 +36,107 @@
   color: var(--red);
 }
 
+/* 좌우 분할 레이아웃 */
+.dialogBody {
+  display: flex;
+  height: 420px;
+}
+
+/* 좌측 프로파일 목록 */
+.profileList {
+  width: 160px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--bg-overlay);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.profileListHeader {
+  padding: 8px 12px;
+  font-size: 11px;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--bg-overlay);
+  flex-shrink: 0;
+}
+
+.profileEmpty {
+  padding: 16px 12px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  text-align: center;
+}
+
+.profileItem {
+  position: relative;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--bg-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profileItem:hover {
+  background: var(--bg-overlay);
+}
+
+.profileItemActive {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-left: 2px solid var(--accent);
+  padding-left: 10px;
+}
+
+.profileItemName {
+  font-size: 12px;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profileItemMeta {
+  font-size: 10px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profileItemDel {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--fg-muted);
+  opacity: 0;
+  border-radius: 3px;
+}
+
+.profileItem:hover .profileItemDel {
+  opacity: 1;
+}
+
+.profileItemDel:hover {
+  background: var(--red);
+  color: var(--bg);
+  opacity: 1;
+}
+
+/* 우측 폼 */
 .body {
+  flex: 1;
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  overflow-y: auto;
 }
 
 .typeTabs,
@@ -106,6 +202,7 @@ label textarea {
   justify-content: flex-end;
   gap: 8px;
   padding-top: 4px;
+  margin-top: auto;
 }
 
 .actions button {
@@ -131,36 +228,6 @@ label textarea {
 .connectBtn:hover {
   background: var(--accent-hover) !important;
   border-color: var(--accent-hover) !important;
-}
-
-.profileRow {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.profileRow select {
-  flex: 1;
-  background: var(--bg-overlay);
-  border: 1px solid var(--fg-muted);
-  border-radius: 4px;
-  padding: 4px 8px;
-  color: var(--fg);
-  font: inherit;
-}
-
-.deleteBtn {
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  color: var(--red);
-  border: 1px solid var(--red);
-  flex-shrink: 0;
-}
-
-.deleteBtn:hover {
-  background: var(--red);
-  color: var(--bg);
 }
 
 .saveRow {

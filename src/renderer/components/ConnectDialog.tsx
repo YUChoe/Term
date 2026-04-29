@@ -41,7 +41,6 @@ export default function ConnectDialog({ onConnect, onCancel }: Props): React.Rea
 
   const handleProfileSelect = async (id: string) => {
     setSelectedProfileId(id)
-    if (!id) return
     const p = profiles.find((p) => p.id === id)
     if (!p) return
     setType(p.type)
@@ -50,17 +49,16 @@ export default function ConnectDialog({ onConnect, onCancel }: Props): React.Rea
     setUsername(p.username ?? '')
     setPrivateKey(p.privateKey ?? '')
     setProfileName(p.name)
-    // 패스워드 복호화
     const pw = await window.termAPI.getPassword(p.id)
     setPassword(pw ?? '')
   }
 
-  const handleDeleteProfile = async () => {
-    if (!selectedProfileId) return
-    await window.termAPI.deleteProfile(selectedProfileId)
+  const handleDeleteProfile = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    await window.termAPI.deleteProfile(id)
     const updated = await window.termAPI.listProfiles()
     setProfiles(updated)
-    setSelectedProfileId('')
+    if (selectedProfileId === id) setSelectedProfileId('')
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -96,88 +94,92 @@ export default function ConnectDialog({ onConnect, onCancel }: Props): React.Rea
           <span>새 연결</span>
           <button onClick={onCancel}>×</button>
         </div>
-        <form className={styles.body} onSubmit={handleSubmit}>
-          {/* 저장된 프로파일 */}
-          {profiles.length > 0 && (
-            <div className={styles.profileRow}>
-              <select
-                value={selectedProfileId}
-                onChange={(e) => handleProfileSelect(e.target.value)}
-              >
-                <option value="">— 저장된 프로파일 —</option>
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.type.toUpperCase()} {p.host})
-                  </option>
-                ))}
-              </select>
-              {selectedProfileId && (
-                <button type="button" className={styles.deleteBtn} onClick={handleDeleteProfile}>
-                  삭제
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className={styles.typeTabs}>
-            <button type="button" className={type === 'ssh' ? styles.typeActive : ''} onClick={() => handleTypeChange('ssh')}>SSH</button>
-            <button type="button" className={type === 'telnet' ? styles.typeActive : ''} onClick={() => handleTypeChange('telnet')}>Telnet</button>
-          </div>
-
-          <label>
-            <span>호스트</span>
-            <input value={host} onChange={(e) => setHost(e.target.value)} placeholder="hostname or IP" autoFocus />
-          </label>
-          <label>
-            <span>포트</span>
-            <input type="number" value={port} onChange={(e) => setPort(Number(e.target.value))} />
-          </label>
-
-          {type === 'ssh' && (
-            <>
-              <label>
-                <span>사용자명</span>
-                <input value={username} onChange={(e) => setUsername(e.target.value)} />
-              </label>
-              <div className={styles.authToggle}>
-                <button type="button" className={authMode === 'password' ? styles.typeActive : ''} onClick={() => setAuthMode('password')}>비밀번호</button>
-                <button type="button" className={authMode === 'key' ? styles.typeActive : ''} onClick={() => setAuthMode('key')}>개인키</button>
-              </div>
-              {authMode === 'password' ? (
-                <label>
-                  <span>비밀번호</span>
-                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                </label>
-              ) : (
-                <label>
-                  <span>개인키 (PEM)</span>
-                  <textarea className={styles.keyArea} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
-                </label>
-              )}
-            </>
-          )}
-
-          {/* 프로파일 저장 옵션 */}
-          <div className={styles.saveRow}>
-            <label className={styles.checkLabel}>
-              <input type="checkbox" checked={saveProfile} onChange={(e) => setSaveProfile(e.target.checked)} />
-              <span>프로파일로 저장</span>
-            </label>
-            {saveProfile && (
-              <input
-                className={styles.profileNameInput}
-                value={profileName}
-                onChange={(e) => setProfileName(e.target.value)}
-                placeholder="프로파일 이름"
-              />
+        <div className={styles.dialogBody}>
+          {/* 좌측: 프로파일 목록 */}
+          <div className={styles.profileList}>
+            <div className={styles.profileListHeader}>프로파일</div>
+            {profiles.length === 0 ? (
+              <div className={styles.profileEmpty}>없음</div>
+            ) : (
+              profiles.map((p) => (
+                <div
+                  key={p.id}
+                  className={`${styles.profileItem} ${selectedProfileId === p.id ? styles.profileItemActive : ''}`}
+                  onClick={() => handleProfileSelect(p.id)}
+                >
+                  <span className={styles.profileItemName}>{p.name}</span>
+                  <span className={styles.profileItemMeta}>{p.type.toUpperCase()} {p.host}</span>
+                  <button
+                    className={styles.profileItemDel}
+                    onClick={(e) => handleDeleteProfile(p.id, e)}
+                    title="삭제"
+                  >×</button>
+                </div>
+              ))
             )}
           </div>
 
-          <div className={styles.actions}>
-            <button type="button" onClick={onCancel}>취소</button>
-            <button type="submit" className={styles.connectBtn}>연결</button>
-          </div>
-        </form>
+          {/* 우측: 접속 폼 */}
+          <form className={styles.body} onSubmit={handleSubmit}>
+            <div className={styles.typeTabs}>
+              <button type="button" className={type === 'ssh' ? styles.typeActive : ''} onClick={() => handleTypeChange('ssh')}>SSH</button>
+              <button type="button" className={type === 'telnet' ? styles.typeActive : ''} onClick={() => handleTypeChange('telnet')}>Telnet</button>
+            </div>
+
+            <label>
+              <span>호스트</span>
+              <input value={host} onChange={(e) => setHost(e.target.value)} placeholder="hostname or IP" autoFocus />
+            </label>
+            <label>
+              <span>포트</span>
+              <input type="number" value={port} onChange={(e) => setPort(Number(e.target.value))} />
+            </label>
+
+            {type === 'ssh' && (
+              <>
+                <label>
+                  <span>사용자명</span>
+                  <input value={username} onChange={(e) => setUsername(e.target.value)} />
+                </label>
+                <div className={styles.authToggle}>
+                  <button type="button" className={authMode === 'password' ? styles.typeActive : ''} onClick={() => setAuthMode('password')}>비밀번호</button>
+                  <button type="button" className={authMode === 'key' ? styles.typeActive : ''} onClick={() => setAuthMode('key')}>개인키</button>
+                </div>
+                {authMode === 'password' ? (
+                  <label>
+                    <span>비밀번호</span>
+                    <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  </label>
+                ) : (
+                  <label>
+                    <span>개인키 (PEM)</span>
+                    <textarea className={styles.keyArea} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
+                  </label>
+                )}
+              </>
+            )}
+
+            <div className={styles.saveRow}>
+              <label className={styles.checkLabel}>
+                <input type="checkbox" checked={saveProfile} onChange={(e) => setSaveProfile(e.target.checked)} />
+                <span>프로파일로 저장</span>
+              </label>
+              {saveProfile && (
+                <input
+                  className={styles.profileNameInput}
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  placeholder="프로파일 이름"
+                />
+              )}
+            </div>
+
+            <div className={styles.actions}>
+              <button type="button" onClick={onCancel}>취소</button>
+              <button type="submit" className={styles.connectBtn}>연결</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   )
