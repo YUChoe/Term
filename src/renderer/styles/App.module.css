@@ -4,10 +4,62 @@
   height: 100%;
 }
 
+.workspace {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+.dirPanel {
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.resizer {
+  width: 4px;
+  cursor: col-resize;
+  background: var(--bg-overlay);
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.resizer:hover {
+  background: var(--accent);
+}
+
 .paneArea {
   flex: 1;
   overflow: hidden;
   position: relative;
+}
+
+.panelToggle {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  z-index: 10;
+  background: var(--bg-overlay);
+  color: var(--fg-muted);
+  padding: 6px 4px;
+  border-radius: 0 4px 4px 0;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.panelToggle:hover {
+  color: var(--accent);
+}
+
+.szrzHint {
+  padding: 4px 8px;
+  font-size: 10px;
+  color: var(--fg-muted);
+  text-align: center;
+  border-top: 1px solid var(--bg-overlay);
 }
 
 .empty {
@@ -45,11 +97,5 @@
   color: var(--fg-muted);
 }
 
-.connected {
-  color: var(--green);
-}
-
-.disconnected,
-.error {
-  color: var(--red);
-}
+.connected { color: var(--green); }
+.disconnected, .error { color: var(--red); }

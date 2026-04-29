@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
+import type { Profile } from '../env.d'
 import styles from './ConnectDialog.module.css'
 
 interface ConnectConfig {
@@ -16,6 +17,11 @@ interface Props {
 }
 
 export default function ConnectDialog({ onConnect, onCancel }: Props): React.ReactElement {
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [selectedProfileId, setSelectedProfileId] = useState('')
+  const [saveProfile, setSaveProfile] = useState(false)
+  const [profileName, setProfileName] = useState('')
+
   const [type, setType] = useState<'ssh' | 'telnet'>('ssh')
   const [host, setHost] = useState('')
   const [port, setPort] = useState(22)
@@ -24,14 +30,56 @@ export default function ConnectDialog({ onConnect, onCancel }: Props): React.Rea
   const [privateKey, setPrivateKey] = useState('')
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password')
 
+  useEffect(() => {
+    window.termAPI.listProfiles().then(setProfiles)
+  }, [])
+
   const handleTypeChange = (t: 'ssh' | 'telnet') => {
     setType(t)
     setPort(t === 'ssh' ? 22 : 23)
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleProfileSelect = async (id: string) => {
+    setSelectedProfileId(id)
+    if (!id) return
+    const p = profiles.find((p) => p.id === id)
+    if (!p) return
+    setType(p.type)
+    setHost(p.host)
+    setPort(p.port)
+    setUsername(p.username ?? '')
+    setPrivateKey(p.privateKey ?? '')
+    setProfileName(p.name)
+    // 패스워드 복호화
+    const pw = await window.termAPI.getPassword(p.id)
+    setPassword(pw ?? '')
+  }
+
+  const handleDeleteProfile = async () => {
+    if (!selectedProfileId) return
+    await window.termAPI.deleteProfile(selectedProfileId)
+    const updated = await window.termAPI.listProfiles()
+    setProfiles(updated)
+    setSelectedProfileId('')
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!host.trim()) return
+
+    if (saveProfile && profileName.trim()) {
+      await window.termAPI.saveProfile({
+        id: selectedProfileId || undefined,
+        name: profileName.trim(),
+        type,
+        host: host.trim(),
+        port,
+        username,
+        password,
+        privateKey
+      })
+    }
+
     const config: ConnectConfig = { type, host: host.trim(), port }
     if (type === 'ssh') {
       config.username = username
@@ -49,39 +97,40 @@ export default function ConnectDialog({ onConnect, onCancel }: Props): React.Rea
           <button onClick={onCancel}>×</button>
         </div>
         <form className={styles.body} onSubmit={handleSubmit}>
+          {/* 저장된 프로파일 */}
+          {profiles.length > 0 && (
+            <div className={styles.profileRow}>
+              <select
+                value={selectedProfileId}
+                onChange={(e) => handleProfileSelect(e.target.value)}
+              >
+                <option value="">— 저장된 프로파일 —</option>
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.type.toUpperCase()} {p.host})
+                  </option>
+                ))}
+              </select>
+              {selectedProfileId && (
+                <button type="button" className={styles.deleteBtn} onClick={handleDeleteProfile}>
+                  삭제
+                </button>
+              )}
+            </div>
+          )}
+
           <div className={styles.typeTabs}>
-            <button
-              type="button"
-              className={type === 'ssh' ? styles.typeActive : ''}
-              onClick={() => handleTypeChange('ssh')}
-            >
-              SSH
-            </button>
-            <button
-              type="button"
-              className={type === 'telnet' ? styles.typeActive : ''}
-              onClick={() => handleTypeChange('telnet')}
-            >
-              Telnet
-            </button>
+            <button type="button" className={type === 'ssh' ? styles.typeActive : ''} onClick={() => handleTypeChange('ssh')}>SSH</button>
+            <button type="button" className={type === 'telnet' ? styles.typeActive : ''} onClick={() => handleTypeChange('telnet')}>Telnet</button>
           </div>
 
           <label>
             <span>호스트</span>
-            <input
-              value={host}
-              onChange={(e) => setHost(e.target.value)}
-              placeholder="hostname or IP"
-              autoFocus
-            />
+            <input value={host} onChange={(e) => setHost(e.target.value)} placeholder="hostname or IP" autoFocus />
           </label>
           <label>
             <span>포트</span>
-            <input
-              type="number"
-              value={port}
-              onChange={(e) => setPort(Number(e.target.value))}
-            />
+            <input type="number" value={port} onChange={(e) => setPort(Number(e.target.value))} />
           </label>
 
           {type === 'ssh' && (
@@ -91,51 +140,42 @@ export default function ConnectDialog({ onConnect, onCancel }: Props): React.Rea
                 <input value={username} onChange={(e) => setUsername(e.target.value)} />
               </label>
               <div className={styles.authToggle}>
-                <button
-                  type="button"
-                  className={authMode === 'password' ? styles.typeActive : ''}
-                  onClick={() => setAuthMode('password')}
-                >
-                  비밀번호
-                </button>
-                <button
-                  type="button"
-                  className={authMode === 'key' ? styles.typeActive : ''}
-                  onClick={() => setAuthMode('key')}
-                >
-                  개인키
-                </button>
+                <button type="button" className={authMode === 'password' ? styles.typeActive : ''} onClick={() => setAuthMode('password')}>비밀번호</button>
+                <button type="button" className={authMode === 'key' ? styles.typeActive : ''} onClick={() => setAuthMode('key')}>개인키</button>
               </div>
               {authMode === 'password' ? (
                 <label>
                   <span>비밀번호</span>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
                 </label>
               ) : (
                 <label>
                   <span>개인키 (PEM)</span>
-                  <textarea
-                    className={styles.keyArea}
-                    value={privateKey}
-                    onChange={(e) => setPrivateKey(e.target.value)}
-                    placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                  />
+                  <textarea className={styles.keyArea} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" />
                 </label>
               )}
             </>
           )}
 
+          {/* 프로파일 저장 옵션 */}
+          <div className={styles.saveRow}>
+            <label className={styles.checkLabel}>
+              <input type="checkbox" checked={saveProfile} onChange={(e) => setSaveProfile(e.target.checked)} />
+              <span>프로파일로 저장</span>
+            </label>
+            {saveProfile && (
+              <input
+                className={styles.profileNameInput}
+                value={profileName}
+                onChange={(e) => setProfileName(e.target.value)}
+                placeholder="프로파일 이름"
+              />
+            )}
+          </div>
+
           <div className={styles.actions}>
-            <button type="button" onClick={onCancel}>
-              취소
-            </button>
-            <button type="submit" className={styles.connectBtn}>
-              연결
-            </button>
+            <button type="button" onClick={onCancel}>취소</button>
+            <button type="submit" className={styles.connectBtn}>연결</button>
           </div>
         </form>
       </div>

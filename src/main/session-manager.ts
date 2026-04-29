@@ -14,12 +14,20 @@ export interface SessionConfig {
   privateKey?: string
 }
 
+export interface FileEntry {
+  name: string
+  type: 'd' | 'f' | 'l'
+  permissions: string
+  size: number
+}
+
 export interface Session {
   id: string
   config: SessionConfig
   status: SessionStatus
   createdAt: number
   outputBuffer: string[]
+  szrzAvailable: boolean
 }
 
 export class SessionManager extends EventEmitter {
@@ -35,28 +43,38 @@ export class SessionManager extends EventEmitter {
       config,
       status: 'connecting',
       createdAt: Date.now(),
-      outputBuffer: []
+      outputBuffer: [],
+      szrzAvailable: false
     }
     this.sessions.set(id, session)
 
     if (config.type === 'ssh') {
       const mgr = new SshManager()
       this.sshManagers.set(id, mgr)
-      mgr.on('data', (data: string) => this.handleData(id, data))
+      mgr.on('data', (data: Buffer) => this.handleData(id, data))
       mgr.on('close', () => this.handleClose(id))
       mgr.on('error', (err: Error) => this.handleError(id, err))
       await mgr.connect(config)
+      // sz/rz 가용 여부 비동기 확인 (파이프 없이 &&로 체인)
+      mgr.exec('which sz 2>/dev/null && which rz 2>/dev/null && echo "available"').then((out) => {
+        session.szrzAvailable = out.includes('available')
+        this.emit('session:status', {
+          id,
+          status: 'connected',
+          szrzAvailable: session.szrzAvailable
+        })
+      })
     } else {
       const mgr = new TelnetManager()
       this.telnetManagers.set(id, mgr)
-      mgr.on('data', (data: string) => this.handleData(id, data))
+      mgr.on('data', (data: string) => this.handleData(id, Buffer.from(data)))
       mgr.on('close', () => this.handleClose(id))
       mgr.on('error', (err: Error) => this.handleError(id, err))
       await mgr.connect(config)
     }
 
     session.status = 'connected'
-    this.emit('session:status', { id, status: 'connected' })
+    this.emit('session:status', { id, status: 'connected', szrzAvailable: false })
     return id
   }
 
@@ -78,8 +96,55 @@ export class SessionManager extends EventEmitter {
     this.telnetManagers.get(id)?.write(data)
   }
 
+  sendInputBytes(id: string, data: Buffer): void {
+    this.sshManagers.get(id)?.writeBytes(data)
+  }
+
   resize(id: string, cols: number, rows: number): void {
     this.sshManagers.get(id)?.resize(cols, rows)
+  }
+
+  async execSilent(id: string, command: string): Promise<string> {
+    const mgr = this.sshManagers.get(id)
+    if (!mgr) throw new Error('SSH 세션이 아닙니다')
+    return mgr.exec(command)
+  }
+
+  async getCwd(id: string): Promise<string> {
+    const out = await this.execSilent(id, 'pwd')
+    return out.trim()
+  }
+
+  async listDirectory(id: string, cwd: string): Promise<FileEntry[]> {
+    const out = await this.execSilent(
+      id,
+      `ls -la --color=never "${cwd}" 2>/dev/null`
+    )
+    const entries: FileEntry[] = []
+
+    for (const line of out.split('\n')) {
+      if (!line.trim() || line.startsWith('total')) continue
+      const m = line.match(/^([dlrwxst-]{10})\s+\d+\s+\S+\s+\S+\s+(\d+)\s+.{12,15}\s+(.+)$/)
+      if (!m) continue
+      const [, perms, sizeStr, name] = m
+      if (name === '.' || name === '..') continue
+      entries.push({
+        name,
+        type: perms[0] === 'd' ? 'd' : perms[0] === 'l' ? 'l' : 'f',
+        permissions: perms,
+        size: parseInt(sizeStr)
+      })
+    }
+
+    // 디렉토리 우선, 이름 오름차순
+    entries.sort((a, b) => {
+      if (a.type !== b.type) {
+        if (a.type === 'd') return -1
+        if (b.type === 'd') return 1
+      }
+      return a.name.localeCompare(b.name)
+    })
+    return entries
   }
 
   listSessions(): Session[] {
@@ -106,10 +171,11 @@ export class SessionManager extends EventEmitter {
     return session.outputBuffer.slice(-lines)
   }
 
-  private handleData(id: string, data: string): void {
+  private handleData(id: string, data: Buffer): void {
     const session = this.sessions.get(id)
     if (!session) return
-    session.outputBuffer.push(...data.split('\n'))
+    // 텍스트 버퍼 (MCP용)
+    session.outputBuffer.push(...data.toString().split('\n'))
     if (session.outputBuffer.length > 5000) {
       session.outputBuffer.splice(0, session.outputBuffer.length - 5000)
     }
