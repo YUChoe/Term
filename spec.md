@@ -1,4 +1,4 @@
-# Term - Electron SSH/Telnet Terminal with MCP Server
+# JustTerm - Electron SSH/Telnet Terminal with MCP Server
 
 ## 목표
 AI Agent가 MCP를 통해 SSH/Telnet 세션을 제어하고 출력을 조회할 수 있는 Electron 터미널 앱.

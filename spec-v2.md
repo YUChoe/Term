@@ -1,9 +1,9 @@
-# Term v2 추가 기능 명세
+# JustTerm v2 추가 기능 명세
 
 ## 1. 타이틀바 버전 표시
 
 - `app.getVersion()` (package.json version 기반)으로 창 제목 설정
-- 형식: `Term v0.1.0`
+- 형식: `JustTerm v0.1.0`
 
 ---
 
