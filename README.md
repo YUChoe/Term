@@ -1,4 +1,4 @@
-# Term
+# JustTerm
 
 SSH/Telnet 서버에 접속하고 파일을 관리할 수 있는 터미널 앱입니다.
 AI 에이전트가 터미널을 직접 제어할 수 있는 MCP 서버를 내장하고 있습니다.
@@ -23,9 +23,9 @@ SSH 접속 중 현재 디렉토리의 파일 목록을 실시간으로 확인할
 
 | 운영체제 | 파일 |
 |---------|------|
-| Windows | `Term-x.x.x.exe` (설치 불필요, 바로 실행) |
-| macOS (Intel) | `Term-x.x.x-x64.dmg` |
-| macOS (Apple Silicon) | `Term-x.x.x-arm64.dmg` |
+| Windows | `JustTerm-x.x.x.exe` (설치 불필요, 바로 실행) |
+| macOS (Intel) | `JustTerm-x.x.x-x64.dmg` |
+| macOS (Apple Silicon) | `JustTerm-x.x.x-arm64.dmg` |
 
 ## 시작하기
 
@@ -51,7 +51,7 @@ Claude Desktop에서 연결하려면 설정 파일에 아래 내용을 추가합
 ```json
 {
   "mcpServers": {
-    "term": {
+    "justterm": {
       "url": "http://127.0.0.1:7337/sse"
     }
   }

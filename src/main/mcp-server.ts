@@ -19,7 +19,7 @@ export class McpServerHost {
 
   constructor(private sessionManager: SessionManager) {
     this.mcpServer = new McpServer({
-      name: 'term-mcp',
+      name: 'justterm-mcp',
       version: '0.1.0'
     })
     this.registerTools()
